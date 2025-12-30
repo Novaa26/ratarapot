@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rata-Rata Nilai</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  margin: 0;
+  padding: 10px;
+}
+
+.card {
+  background: white;
+  padding: 15px;
+  border-radius: 12px;
+  max-width: 600px;
+  margin: auto;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+h2 {
+  text-align: center;
+}
+
+h3 {
+  margin: 10px 0;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 6px;
+  font-size: 16px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+}
+
+button {
+  width: 100%;
+  padding: 12px;
+  font-size: 16px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+
+.btn-add { background: #22c55e; color: white; }
+.btn-calc { background: #2563eb; color: white; }
+.btn-total { background: #0f172a; color: white; margin-top: 10px; }
+
+.hasil {
+  text-align: center;
+  font-weight: bold;
+  margin: 6px 0;
+}
+
+.semester {
+  background: #f8fafc;
+  padding: 10px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+canvas {
+  margin-top: 20px;
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h2>Hitung Rata-Rata Nilai</h2>
+
+  <div id="semester-container"></div>
+
+  <button class="btn-total" onclick="hitungTotal()">
+    Hitung Rata-rata Semester 1–5
+  </button>
+
+  <div class="hasil" id="total"></div>
+
+  <!-- Diagram -->
+  <canvas id="grafikNilai"></canvas>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+const semesterContainer = document.getElementById("semester-container");
+const rataSemester = Array(5).fill(null);
+
+for (let i = 1; i <= 5; i++) {
+  semesterContainer.innerHTML += `
+    <div class="semester" id="semester${i}">
+      <h3>Semester ${i}</h3>
+      <div class="mapel"></div>
+      <button class="btn-add" onclick="tambahMapel(${i})">+ Tambah Mapel</button>
+      <button class="btn-calc" onclick="hitungSemester(${i})">
+        Hitung Rata Semester
+      </button>
+      <div class="hasil" id="hasil${i}"></div>
+    </div>
+  `;
+  tambahMapel(i);
+  tambahMapel(i);
+}
+
+function tambahMapel(sem) {
+  const mapelDiv = document.querySelector(`#semester${sem} .mapel`);
+  const input = document.createElement("input");
+  input.type = "number";
+  input.placeholder = "Nilai Mapel";
+  mapelDiv.appendChild(input);
+}
+
+function hitungSemester(sem) {
+  const inputs = document.querySelectorAll(`#semester${sem} .mapel input`);
+  let total = 0;
+  let count = 0;
+
+  inputs.forEach(input => {
+    if (input.value !== "") {
+      total += Number(input.value);
+      count++;
+    }
+  });
+
+  if (count === 0) {
+    alert("Masukkan minimal 1 nilai mapel!");
+    return;
+  }
+
+  const rata = total / count;
+  rataSemester[sem - 1] = rata;
+
+  document.getElementById(`hasil${sem}`).innerText =
+    `Rata-rata Semester ${sem}: ${rata.toFixed(2)}`;
+
+  updateChart();
+}
+
+function hitungTotal() {
+  const valid = rataSemester.filter(v => v !== null);
+  if (valid.length === 0) {
+    alert("Hitung rata-rata semester dulu!");
+    return;
+  }
+
+  const total = valid.reduce((a, b) => a + b, 0);
+  const rata = total / valid.length;
+
+  document.getElementById("total").innerText =
+    `Rata-rata Keseluruhan: ${rata.toFixed(2)}`;
+}
+
+/* === GRAFIK === */
+const ctx = document.getElementById("grafikNilai");
+const chart = new Chart(ctx, {
+  type: "line",
+  data: {
+    labels: ["Semester 1", "Semester 2", "Semester 3", "Semester 4", "Semester 5"],
+    datasets: [{
+      label: "Rata-rata Nilai",
+      data: [],
+      borderColor: "#2563eb",
+      backgroundColor: "rgba(37, 99, 235, 0.2)",
+      tension: 0.3,
+      fill: true,
+      pointRadius: 5
+    }]
+  },
+  options: {
+    scales: {
+      y: {
+        beginAtZero: true,
+        max: 100
+      }
+    }
+  }
+});
+
+function updateChart() {
+  chart.data.datasets[0].data = rataSemester.map(v => v ?? null);
+  chart.update();
+}
+</script>
+
+</body>
+</html>
