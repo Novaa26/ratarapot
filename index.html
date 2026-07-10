@@ -3,197 +3,1430 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Rata-Rata Nilai</title>
+<title>Dashboard Analisis Nilai</title>
+
+<!-- ===================== EXTERNAL LIBRARIES ===================== -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/SheetJS/0.20.3/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
 <style>
-* {
-  box-sizing: border-box;
+/* =====================================================================
+   DESIGN TOKENS
+   ===================================================================== */
+:root{
+  --bg-1:#eef2ff;
+  --bg-2:#f5f3ff;
+  --bg-3:#ecfeff;
+  --surface:rgba(255,255,255,0.72);
+  --surface-solid:#ffffff;
+  --border:rgba(99,102,241,0.14);
+  --ink-1:#181633;
+  --ink-2:#4b4a68;
+  --ink-3:#8886a3;
+
+  --indigo:#6366f1;
+  --indigo-d:#4f46e5;
+  --violet:#8b5cf6;
+  --cyan:#06b6d4;
+  --green:#22c55e;
+  --green-d:#16a34a;
+  --amber:#f59e0b;
+  --red:#ef4444;
+
+  --grad-brand:linear-gradient(135deg,#6366f1 0%,#8b5cf6 55%,#06b6d4 120%);
+  --grad-bg:radial-gradient(circle at 10% 0%, #e0e7ff 0%, transparent 45%),
+            radial-gradient(circle at 90% 10%, #ede9fe 0%, transparent 40%),
+            radial-gradient(circle at 50% 100%, #cffafe 0%, transparent 45%),
+            linear-gradient(180deg,#f8fafc 0%, #eef2ff 100%);
+
+  --shadow-sm:0 2px 8px rgba(76,29,149,0.06);
+  --shadow-md:0 10px 30px rgba(76,29,149,0.10);
+  --shadow-lg:0 20px 45px rgba(76,29,149,0.16);
+
+  --radius-lg:24px;
+  --radius-md:16px;
+  --radius-sm:10px;
+
+  --font-display:'Poppins', sans-serif;
+  --font-body:'Inter', sans-serif;
+  --font-mono:'JetBrains Mono', monospace;
 }
 
-body {
-  font-family: Arial, sans-serif;
-  background: #f1f5f9;
-  margin: 0;
-  padding: 10px;
+html.dark{
+  --bg-1:#0f1022;
+  --bg-2:#161233;
+  --bg-3:#0c1a2b;
+  --surface:rgba(24,22,51,0.72);
+  --surface-solid:#181633;
+  --border:rgba(139,92,246,0.22);
+  --ink-1:#f4f3ff;
+  --ink-2:#c7c5e6;
+  --ink-3:#8886a3;
+  --grad-bg:radial-gradient(circle at 10% 0%, #241f4d 0%, transparent 45%),
+            radial-gradient(circle at 90% 10%, #1c2a4a 0%, transparent 40%),
+            radial-gradient(circle at 50% 100%, #0e2a33 0%, transparent 45%),
+            linear-gradient(180deg,#0b0a1c 0%, #12102a 100%);
+  --shadow-sm:0 2px 10px rgba(0,0,0,0.35);
+  --shadow-md:0 10px 30px rgba(0,0,0,0.45);
+  --shadow-lg:0 24px 55px rgba(0,0,0,0.55);
 }
 
-.card {
-  background: white;
-  padding: 15px;
-  border-radius: 12px;
-  max-width: 600px;
-  margin: auto;
-  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+*{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+
+body{
+  margin:0;
+  font-family:var(--font-body);
+  color:var(--ink-1);
+  background:var(--grad-bg);
+  background-attachment:fixed;
+  min-height:100vh;
+  padding:18px 14px 60px;
+  transition:background .4s ease, color .3s ease;
 }
 
-h2 {
-  text-align: center;
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
 }
 
-h3 {
-  margin: 10px 0;
+.app{ max-width:1180px; margin:0 auto; }
+
+/* =====================================================================
+   HEADER
+   ===================================================================== */
+.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:12px; margin-bottom:20px; flex-wrap:wrap;
+}
+.brand{ display:flex; align-items:center; gap:14px; }
+.brand-icon{
+  width:52px; height:52px; border-radius:16px;
+  background:var(--grad-brand);
+  display:flex; align-items:center; justify-content:center;
+  color:#fff; font-size:22px; box-shadow:var(--shadow-md);
+  flex-shrink:0;
+}
+.brand h1{
+  font-family:var(--font-display); font-weight:700; font-size:clamp(1.15rem,2.4vw,1.55rem);
+  margin:0; letter-spacing:-0.02em; color:var(--ink-1);
+}
+.brand p{ margin:2px 0 0; font-size:0.85rem; color:var(--ink-2); }
+
+.topbar-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+.icon-btn{
+  width:44px; height:44px; border-radius:14px; border:1px solid var(--border);
+  background:var(--surface); backdrop-filter:blur(12px);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; color:var(--ink-1); font-size:16px;
+  box-shadow:var(--shadow-sm); transition:transform .15s ease, box-shadow .15s ease;
+}
+.icon-btn:hover{ transform:translateY(-2px); box-shadow:var(--shadow-md); }
+.icon-btn:active{ transform:translateY(0) scale(.94); }
+
+/* =====================================================================
+   GLASS CARD BASE
+   ===================================================================== */
+.glass{
+  background:var(--surface);
+  backdrop-filter:blur(18px);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-md);
 }
 
-input {
-  width: 100%;
-  padding: 12px;
-  margin-bottom: 6px;
-  font-size: 16px;
-  border-radius: 8px;
-  border: 1px solid #ccc;
+.section-title{
+  font-family:var(--font-display); font-weight:600; font-size:1.05rem;
+  display:flex; align-items:center; gap:8px; margin:28px 0 12px; color:var(--ink-1);
+}
+.section-title i{ color:var(--indigo); }
+
+/* =====================================================================
+   OVERVIEW STAT CARDS
+   ===================================================================== */
+.stat-grid{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:12px;
+}
+.stat-card{
+  padding:16px 18px; border-radius:var(--radius-md);
+  display:flex; flex-direction:column; gap:6px;
+  transition:transform .2s ease, box-shadow .2s ease;
+  animation:fadeUp .5s ease both;
+}
+.stat-card:hover{ transform:translateY(-3px); box-shadow:var(--shadow-lg); }
+.stat-top{ display:flex; align-items:center; justify-content:space-between; }
+.stat-icon{ width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:14px; color:#fff; }
+.stat-label{ font-size:0.74rem; color:var(--ink-3); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+.stat-value{ font-family:var(--font-display); font-size:1.5rem; font-weight:700; color:var(--ink-1); }
+
+/* =====================================================================
+   SEMESTER GRID
+   ===================================================================== */
+.semesters-grid{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr));
+  gap:16px; margin-top:14px;
+}
+.sem-card{ padding:18px; animation:fadeUp .5s ease both; }
+.sem-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;}
+.sem-title{ display:flex; align-items:center; gap:10px; }
+.sem-badge-num{
+  width:36px; height:36px; border-radius:11px; background:var(--grad-brand);
+  color:#fff; display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-display); font-weight:700; font-size:.95rem; flex-shrink:0;
+}
+.sem-title h3{ margin:0; font-family:var(--font-display); font-size:1.02rem; font-weight:600;}
+.sem-title span.status-pill{ font-size:.7rem; }
+
+.auto-toggle{
+  display:flex; align-items:center; gap:6px; font-size:.72rem; color:var(--ink-2);
+  cursor:pointer; user-select:none; white-space:nowrap;
+}
+.auto-toggle input{ accent-color:var(--indigo); width:15px; height:15px; cursor:pointer; margin:0;}
+
+/* quick actions row */
+.quick-row{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+.chip{
+  border:1px solid var(--border); background:var(--surface-solid);
+  color:var(--ink-2); font-size:.72rem; font-weight:600; padding:6px 10px;
+  border-radius:999px; cursor:pointer; transition:all .15s ease;
+  display:flex; align-items:center; gap:5px;
+}
+.chip:hover{ background:var(--indigo); color:#fff; border-color:var(--indigo); transform:translateY(-1px); }
+.chip.chip-ghost{ background:transparent; }
+.chip select{ border:none; background:transparent; font-size:.72rem; color:inherit; font-weight:600; }
+.chip input[type=file]{ display:none; }
+
+/* table */
+.table-wrap{
+  border-radius:var(--radius-md); overflow:hidden; border:1px solid var(--border);
+  margin-bottom:10px; max-height:340px; overflow-y:auto;
+}
+table.nilai-table{ width:100%; border-collapse:collapse; font-size:.86rem; }
+.nilai-table thead th{
+  position:sticky; top:0; z-index:2;
+  background:linear-gradient(135deg,var(--indigo),var(--violet));
+  color:#fff; font-family:var(--font-display); font-weight:600;
+  padding:9px 8px; text-align:left; font-size:.74rem; text-transform:uppercase; letter-spacing:.03em;
+}
+.nilai-table tbody tr{ background:var(--surface-solid); border-bottom:1px solid var(--border); transition:background .15s; }
+.nilai-table tbody tr:hover{ background:rgba(99,102,241,0.06); }
+.nilai-table tbody tr.drag-over{ box-shadow:inset 0 2px 0 var(--indigo); }
+.nilai-table td{ padding:5px 6px; vertical-align:middle; }
+.col-no{ width:34px; text-align:center; color:var(--ink-3); font-weight:600; font-size:.78rem; }
+.col-drag{ width:22px; text-align:center; color:var(--ink-3); cursor:grab; }
+.col-aksi{ width:36px; text-align:center; }
+.cell-input{
+  width:100%; border:1.5px solid transparent; background:transparent; border-radius:8px;
+  padding:7px 8px; font-size:.86rem; color:var(--ink-1); font-family:var(--font-body);
+  outline:none; transition:border-color .15s ease, background .15s ease;
+}
+.cell-input:focus{ border-color:var(--indigo); background:rgba(99,102,241,0.06); }
+.cell-input.nilai-input{ font-family:var(--font-mono); text-align:center; width:78px; }
+.cell-input.invalid{ border-color:var(--red); background:rgba(239,68,68,0.08); color:var(--red); }
+.row-del-btn{
+  border:none; background:transparent; color:var(--ink-3); cursor:pointer;
+  width:26px; height:26px; border-radius:8px; transition:all .15s;
+}
+.row-del-btn:hover{ background:rgba(239,68,68,0.12); color:var(--red); }
+
+.paste-hint{ font-size:.7rem; color:var(--ink-3); display:flex; align-items:center; gap:5px; margin:-2px 0 10px 2px;}
+
+/* buttons */
+.btn{
+  border:none; border-radius:12px; padding:11px 16px; font-family:var(--font-body);
+  font-weight:600; font-size:.85rem; cursor:pointer; display:inline-flex; align-items:center;
+  justify-content:center; gap:7px; position:relative; overflow:hidden; color:#fff;
+  transition:transform .15s ease, box-shadow .15s ease; box-shadow:var(--shadow-sm);
+}
+.btn:hover{ transform:translateY(-2px); box-shadow:var(--shadow-md); }
+.btn:active{ transform:translateY(0) scale(.97); }
+.btn-block{ width:100%; }
+.btn-green{ background:linear-gradient(135deg,#22c55e,#16a34a); }
+.btn-blue{ background:linear-gradient(135deg,#2563eb,#4f46e5); }
+.btn-dark{ background:linear-gradient(135deg,#1e1b3a,#0f172a); }
+.btn-violet{ background:linear-gradient(135deg,#8b5cf6,#6366f1); }
+.btn-red{ background:linear-gradient(135deg,#ef4444,#dc2626); }
+.btn-outline{ background:transparent; color:var(--ink-1); border:1.5px solid var(--border); box-shadow:none; }
+.btn-outline:hover{ background:rgba(99,102,241,0.08); }
+.btn-sm{ padding:8px 12px; font-size:.78rem; border-radius:10px; }
+.btn[disabled]{ opacity:.5; cursor:not-allowed; transform:none !important; }
+
+.ripple{
+  position:absolute; border-radius:50%; background:rgba(255,255,255,0.55);
+  transform:scale(0); animation:ripple .55s ease-out; pointer-events:none;
+}
+@keyframes ripple{ to{ transform:scale(3.2); opacity:0; } }
+
+/* result row inside semester card */
+.sem-footer{ display:flex; gap:8px; margin-top:4px; flex-wrap:wrap; }
+.mini-stats{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(90px,1fr)); gap:6px; margin:10px 0;
+}
+.mini-stat{
+  background:rgba(99,102,241,0.06); border-radius:10px; padding:7px 9px; text-align:center;
+}
+.mini-stat b{ display:block; font-family:var(--font-display); font-size:.95rem; color:var(--ink-1); }
+.mini-stat span{ font-size:.62rem; color:var(--ink-3); text-transform:uppercase; letter-spacing:.03em; }
+
+.progress-track{
+  height:9px; background:rgba(99,102,241,0.12); border-radius:99px; overflow:hidden; margin-top:8px;
+}
+.progress-fill{
+  height:100%; border-radius:99px; background:var(--grad-brand);
+  width:0%; transition:width .7s cubic-bezier(.22,1,.36,1);
 }
 
-button {
-  width: 100%;
-  padding: 12px;
-  font-size: 16px;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  margin-bottom: 6px;
+.badge{
+  display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border-radius:999px;
+  font-size:.72rem; font-weight:700; font-family:var(--font-display);
 }
+.badge-A{ background:rgba(34,197,94,0.15); color:#16a34a; }
+.badge-B{ background:rgba(37,99,235,0.15); color:#2563eb; }
+.badge-C{ background:rgba(245,158,11,0.18); color:#b45309; }
+.badge-D{ background:rgba(239,68,68,0.15); color:#dc2626; }
+.badge-none{ background:rgba(136,134,163,0.15); color:var(--ink-3); }
 
-.btn-add { background: #22c55e; color: white; }
-.btn-calc { background: #2563eb; color: white; }
-.btn-total { background: #0f172a; color: white; margin-top: 10px; }
+.status-pill{ display:inline-flex; align-items:center; gap:5px; font-size:.72rem; font-weight:600; color:var(--ink-2); }
+.dot{ width:8px; height:8px; border-radius:50%; display:inline-block; }
+.dot-green{ background:var(--green); box-shadow:0 0 0 3px rgba(34,197,94,0.25); }
+.dot-yellow{ background:var(--amber); box-shadow:0 0 0 3px rgba(245,158,11,0.25); }
+.dot-red{ background:var(--red); box-shadow:0 0 0 3px rgba(239,68,68,0.25); }
+.dot-gray{ background:var(--ink-3); }
 
-.hasil {
-  text-align: center;
-  font-weight: bold;
-  margin: 6px 0;
+.hasil-line{ font-weight:700; font-family:var(--font-display); font-size:.92rem; margin-top:8px; color:var(--ink-1); display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+
+/* empty state */
+.empty-state{ text-align:center; padding:16px 8px; color:var(--ink-3); }
+.empty-state i{ font-size:30px; margin-bottom:6px; color:var(--indigo); opacity:.5; }
+.empty-state p{ margin:4px 0 0; font-size:.8rem; }
+
+/* Total & chart section */
+.total-card{ padding:26px; text-align:center; margin-top:26px; }
+.total-value{
+  font-family:var(--font-display); font-weight:800; font-size:clamp(2.2rem,6vw,3rem);
+  background:var(--grad-brand); -webkit-background-clip:text; background-clip:text; color:transparent;
+  margin:8px 0;
 }
+.chart-card{ padding:20px; margin-top:16px; }
+.chart-card canvas{ max-height:320px; }
 
-.semester {
-  background: #f8fafc;
-  padding: 10px;
-  border-radius: 10px;
-  margin-bottom: 10px;
+/* history */
+.history-list{ display:flex; flex-direction:column; gap:8px; max-height:280px; overflow-y:auto; }
+.history-item{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:11px 14px; border-radius:var(--radius-md); background:var(--surface-solid);
+  border:1px solid var(--border); font-size:.82rem; animation:fadeUp .4s ease both;
 }
+.history-item .h-left{ display:flex; flex-direction:column; gap:2px; }
+.history-item .h-time{ color:var(--ink-3); font-size:.7rem; }
 
-canvas {
-  margin-top: 20px;
+/* export/reset row */
+.action-row{ display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-top:14px;}
+
+/* footer */
+footer{ text-align:center; margin-top:40px; color:var(--ink-3); font-size:.8rem; }
+footer .heart{ color:var(--red); }
+
+/* toast */
+#toast-wrap{
+  position:fixed; top:16px; right:16px; z-index:9999; display:flex; flex-direction:column; gap:10px;
+  max-width:320px;
+}
+.toast{
+  padding:13px 16px; border-radius:14px; color:#fff; font-size:.85rem; font-weight:500;
+  display:flex; align-items:center; gap:10px; box-shadow:var(--shadow-lg);
+  animation:slideIn .35s cubic-bezier(.22,1,.36,1);
+}
+.toast.hide{ animation:slideOut .3s ease forwards; }
+.toast-success{ background:linear-gradient(135deg,#22c55e,#16a34a); }
+.toast-warning{ background:linear-gradient(135deg,#f59e0b,#d97706); }
+.toast-error{ background:linear-gradient(135deg,#ef4444,#dc2626); }
+.toast-info{ background:linear-gradient(135deg,#2563eb,#4f46e5); }
+
+@keyframes slideIn{ from{ transform:translateX(120%); opacity:0; } to{ transform:translateX(0); opacity:1; } }
+@keyframes slideOut{ to{ transform:translateX(120%); opacity:0; } }
+@keyframes fadeUp{ from{ opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+@keyframes popIn{ from{ opacity:0; transform:scale(.9);} to{opacity:1; transform:scale(1);} }
+@keyframes bounceSm{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(-4px);} }
+
+/* modal */
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(15,12,35,0.55); backdrop-filter:blur(4px);
+  display:flex; align-items:center; justify-content:center; z-index:9998; padding:16px;
+  opacity:0; pointer-events:none; transition:opacity .2s ease;
+}
+.modal-overlay.show{ opacity:1; pointer-events:auto; }
+.modal-box{
+  background:var(--surface-solid); border-radius:var(--radius-lg); padding:26px;
+  max-width:360px; width:100%; box-shadow:var(--shadow-lg); text-align:center;
+  transform:scale(.92); transition:transform .2s ease; border:1px solid var(--border);
+}
+.modal-overlay.show .modal-box{ transform:scale(1); animation:popIn .25s ease; }
+.modal-box i{ font-size:32px; color:var(--amber); margin-bottom:10px; }
+.modal-box h3{ margin:0 0 8px; font-family:var(--font-display); }
+.modal-box p{ color:var(--ink-2); font-size:.86rem; margin:0 0 18px; }
+.modal-actions{ display:flex; gap:10px; }
+
+/* loading spinner */
+.spinner{
+  width:16px; height:16px; border:2.5px solid rgba(255,255,255,.4); border-top-color:#fff;
+  border-radius:50%; animation:spin .6s linear infinite; display:inline-block;
+}
+@keyframes spin{ to{ transform:rotate(360deg); } }
+.loading-overlay{
+  position:absolute; inset:0; background:rgba(255,255,255,0.55); backdrop-filter:blur(2px);
+  display:flex; align-items:center; justify-content:center; border-radius:var(--radius-lg);
+  z-index:5; opacity:0; pointer-events:none; transition:opacity .2s ease;
+}
+html.dark .loading-overlay{ background:rgba(15,12,35,0.55); }
+.loading-overlay.show{ opacity:1; pointer-events:auto; }
+.sem-card{ position:relative; }
+
+/* responsive */
+@media (max-width:640px){
+  .semesters-grid{ grid-template-columns:1fr; }
+  .stat-grid{ grid-template-columns:repeat(2,1fr); }
+  .topbar-actions{ width:100%; }
+  .action-row{ grid-template-columns:repeat(2,1fr); }
+  .brand-icon{ width:44px; height:44px; font-size:18px; }
 }
 </style>
 </head>
 <body>
 
-<div class="card">
-  <h2>Hitung Rata-Rata Nilai</h2>
+<div class="app">
 
-  <div id="semester-container"></div>
+  <!-- ===================== HEADER ===================== -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon"><i class="fa-solid fa-chart-line"></i></div>
+      <div>
+        <h1>Dashboard Analisis Nilai</h1>
+        <p>Pantau perkembangan akademikmu dengan mudah 📊</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="darkToggle" title="Mode gelap"><i class="fa-solid fa-moon"></i></button>
+      <button class="icon-btn" id="saveBtn" title="Simpan manual"><i class="fa-solid fa-floppy-disk"></i></button>
+      <button class="icon-btn" id="loadBtn" title="Muat data terakhir"><i class="fa-solid fa-clock-rotate-left"></i></button>
+      <button class="icon-btn" id="resetAllTopBtn" title="Hapus semua data" style="color:var(--red)"><i class="fa-solid fa-trash"></i></button>
+    </div>
+  </div>
 
-  <button class="btn-total" onclick="hitungTotal()">
-    Hitung Rata-rata Semester 1–5
-  </button>
+  <!-- ===================== OVERVIEW STATS ===================== -->
+  <div class="stat-grid" id="overviewStats"></div>
 
-  <div class="hasil" id="total"></div>
+  <!-- ===================== SEMESTER CARDS ===================== -->
+  <div class="section-title"><i class="fa-solid fa-table-list"></i> Input Nilai per Semester</div>
+  <div class="semesters-grid" id="semesterContainer"></div>
 
-  <!-- Diagram -->
-  <canvas id="grafikNilai"></canvas>
+  <!-- ===================== TOTAL ===================== -->
+  <div class="glass total-card">
+    <div class="section-title" style="justify-content:center;margin-top:0;"><i class="fa-solid fa-award"></i> Rata-rata Keseluruhan</div>
+    <button class="btn btn-dark btn-block" id="hitungTotalBtn" style="max-width:340px;margin:8px auto 0;">
+      <i class="fa-solid fa-calculator"></i> Hitung Rata-rata Semester 1–5
+    </button>
+    <div class="total-value" id="totalValue">–</div>
+    <div id="totalBadgeWrap"></div>
+  </div>
+
+  <!-- ===================== STATISTIK ===================== -->
+  <div class="section-title"><i class="fa-solid fa-chart-simple"></i> Statistik</div>
+  <div class="stat-grid" id="statistikStats"></div>
+
+  <!-- ===================== CHART ===================== -->
+  <div class="glass chart-card">
+    <div class="section-title" style="margin-top:0;"><i class="fa-solid fa-chart-area"></i> Grafik Perkembangan Nilai</div>
+    <canvas id="grafikNilai"></canvas>
+  </div>
+
+  <!-- ===================== HISTORY ===================== -->
+  <div class="section-title"><i class="fa-solid fa-clock-rotate-left"></i> Riwayat Perhitungan</div>
+  <div class="glass" style="padding:18px;">
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+  <!-- ===================== EXPORT / RESET ===================== -->
+  <div class="section-title"><i class="fa-solid fa-file-export"></i> Export &amp; Reset</div>
+  <div class="action-row">
+    <button class="btn btn-violet" id="exportPdfBtn"><i class="fa-solid fa-file-pdf"></i> Export PDF</button>
+    <button class="btn btn-blue" id="exportPngBtn"><i class="fa-solid fa-image"></i> Export PNG Grafik</button>
+    <button class="btn btn-green" id="exportCsvBtn"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+    <button class="btn btn-red" id="resetAllBtn"><i class="fa-solid fa-rotate-left"></i> Reset Semua</button>
+  </div>
+
+  <footer>
+    © 2026 Dashboard Analisis Nilai · Made with <span class="heart">❤️</span> using HTML, CSS &amp; JavaScript
+  </footer>
 </div>
 
-<!-- Chart.js -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- toast container -->
+<div id="toast-wrap"></div>
+
+<!-- confirm modal -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-box">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <h3 id="modalTitle">Konfirmasi</h3>
+    <p id="modalText">Apakah kamu yakin?</p>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-block" id="modalCancel">Batal</button>
+      <button class="btn btn-red btn-block" id="modalConfirm">Ya, Lanjutkan</button>
+    </div>
+  </div>
+</div>
 
 <script>
-const semesterContainer = document.getElementById("semester-container");
-const rataSemester = Array(5).fill(null);
+/* =====================================================================
+   JAVASCRIPT — STATE
+   ===================================================================== */
+const TOTAL_SEMESTER = 5;
+const TEMPLATE_MAPEL = ["Bahasa Indonesia","Bahasa Inggris","Matematika","PPKn","Informatika","IPAS","PJOK","Seni Budaya","Produktif"];
 
-for (let i = 1; i <= 5; i++) {
-  semesterContainer.innerHTML += `
-    <div class="semester" id="semester${i}">
-      <h3>Semester ${i}</h3>
-      <div class="mapel"></div>
-      <button class="btn-add" onclick="tambahMapel(${i})">+ Tambah Mapel</button>
-      <button class="btn-calc" onclick="hitungSemester(${i})">
-        Hitung Rata Semester
-      </button>
-      <div class="hasil" id="hasil${i}"></div>
+let rowIdCounter = 1;
+function newRowId(){ return "r" + (rowIdCounter++); }
+
+// semesterData[i] = { rows:[{id,nama,nilai}], rata:null, autoHitung:false }
+let semesterData = {};
+for(let i=1;i<=TOTAL_SEMESTER;i++){
+  semesterData[i] = { rows:[], rata:null, autoHitung:false };
+}
+let historyData = []; // {tanggal, jam, rata, predikat, status}
+let dragState = { sem:null, rowId:null };
+
+/* =====================================================================
+   UTILITIES
+   ===================================================================== */
+function getPredikat(rata){
+  if(rata===null || rata===undefined) return {label:"–", cls:"badge-none"};
+  if(rata>=90) return {label:"A", cls:"badge-A"};
+  if(rata>=80) return {label:"B", cls:"badge-B"};
+  if(rata>=70) return {label:"C", cls:"badge-C"};
+  return {label:"D", cls:"badge-D"};
+}
+function getStatus(rata){
+  if(rata===null || rata===undefined) return {label:"Belum dihitung", dot:"dot-gray"};
+  if(rata>=90) return {label:"Sangat Baik", dot:"dot-green"};
+  if(rata>=80) return {label:"Baik", dot:"dot-green"};
+  if(rata>=70) return {label:"Cukup", dot:"dot-yellow"};
+  return {label:"Perlu Ditingkatkan", dot:"dot-red"};
+}
+function fmt(n){ return (Math.round(n*100)/100).toFixed(2); }
+
+function toast(type, message){
+  const icons = {success:"fa-circle-check", warning:"fa-triangle-exclamation", error:"fa-circle-xmark", info:"fa-circle-info"};
+  const el = document.createElement("div");
+  el.className = "toast toast-"+type;
+  el.innerHTML = `<i class="fa-solid ${icons[type]}"></i><span>${message}</span>`;
+  document.getElementById("toast-wrap").appendChild(el);
+  setTimeout(()=>{
+    el.classList.add("hide");
+    setTimeout(()=>el.remove(), 320);
+  }, 3200);
+}
+
+function addRipple(e, btn){
+  const rect = btn.getBoundingClientRect();
+  const r = document.createElement("span");
+  r.className = "ripple";
+  const size = Math.max(rect.width, rect.height);
+  r.style.width = r.style.height = size+"px";
+  r.style.left = (e.clientX - rect.left - size/2)+"px";
+  r.style.top = (e.clientY - rect.top - size/2)+"px";
+  btn.appendChild(r);
+  setTimeout(()=>r.remove(), 600);
+}
+document.addEventListener("click", (e)=>{
+  const btn = e.target.closest(".btn, .icon-btn, .chip");
+  if(btn) addRipple(e, btn);
+});
+
+function showLoading(sem, on){
+  const overlay = document.getElementById("loading-"+sem);
+  if(!overlay) return;
+  overlay.classList.toggle("show", on);
+}
+
+/* confirm modal */
+function askConfirm(title, text){
+  return new Promise((resolve)=>{
+    const modal = document.getElementById("confirmModal");
+    document.getElementById("modalTitle").textContent = title;
+    document.getElementById("modalText").textContent = text;
+    modal.classList.add("show");
+    const cleanup = (result)=>{
+      modal.classList.remove("show");
+      confirmBtn.removeEventListener("click", onConfirm);
+      cancelBtn.removeEventListener("click", onCancel);
+      resolve(result);
+    };
+    const confirmBtn = document.getElementById("modalConfirm");
+    const cancelBtn = document.getElementById("modalCancel");
+    const onConfirm = ()=>cleanup(true);
+    const onCancel = ()=>cleanup(false);
+    confirmBtn.addEventListener("click", onConfirm);
+    cancelBtn.addEventListener("click", onCancel);
+  });
+}
+
+/* =====================================================================
+   ROW / SEMESTER MANAGEMENT
+   ===================================================================== */
+function addRows(sem, count, names){
+  const data = semesterData[sem];
+  for(let i=0;i<count;i++){
+    data.rows.push({ id:newRowId(), nama: (names && names[i]) ? names[i] : "", nilai:"" });
+  }
+  renderSemesterTable(sem);
+  autoSave();
+}
+
+function ensureAtLeastOneRow(sem){
+  if(semesterData[sem].rows.length===0){ addRows(sem,1); }
+}
+
+function deleteRow(sem, rowId){
+  const data = semesterData[sem];
+  data.rows = data.rows.filter(r=>r.id!==rowId);
+  if(data.rows.length===0) addRows(sem,1);
+  else renderSemesterTable(sem);
+  autoSave();
+  maybeAutoHitung(sem);
+}
+
+function maybeAutoAddRow(sem, rowId){
+  const data = semesterData[sem];
+  const idx = data.rows.findIndex(r=>r.id===rowId);
+  if(idx === data.rows.length-1){
+    const row = data.rows[idx];
+    if(row.nama.trim()!=="" || row.nilai!==""){
+      addRows(sem,1);
+    }
+  }
+}
+
+/* =====================================================================
+   RENDER: SEMESTER CARD (structure only, called once)
+   ===================================================================== */
+function buildSemesterCardShell(sem){
+  const wrap = document.createElement("div");
+  wrap.className = "glass sem-card";
+  wrap.id = "semCard"+sem;
+  wrap.innerHTML = `
+    <div class="loading-overlay" id="loading-${sem}"><span class="spinner"></span></div>
+    <div class="sem-head">
+      <div class="sem-title">
+        <div class="sem-badge-num">${sem}</div>
+        <div>
+          <h3>Semester ${sem}</h3>
+          <span class="status-pill" id="statusPill-${sem}"><span class="dot dot-gray"></span>Belum dihitung</span>
+        </div>
+      </div>
+      <label class="auto-toggle">
+        <input type="checkbox" id="autoChk-${sem}"> Auto Hitung
+      </label>
+    </div>
+
+    <div class="quick-row">
+      <span class="chip" data-add="${sem}" data-n="5"><i class="fa-solid fa-plus"></i> 5 Mapel</span>
+      <span class="chip" data-add="${sem}" data-n="10"><i class="fa-solid fa-plus"></i> 10 Mapel</span>
+      <span class="chip" data-add="${sem}" data-n="15"><i class="fa-solid fa-plus"></i> 15 Mapel</span>
+      <span class="chip" data-add="${sem}" data-n="20"><i class="fa-solid fa-plus"></i> 20 Mapel</span>
+    </div>
+    <div class="quick-row">
+      <span class="chip" data-copyprev="${sem}"><i class="fa-solid fa-copy"></i> Salin Mapel Sem. Sebelumnya</span>
+      <span class="chip chip-ghost">
+        <i class="fa-solid fa-list"></i>
+        <select data-template="${sem}">
+          <option value="">Template Mapel…</option>
+          <option value="__all__">✨ Isi semua template</option>
+          ${TEMPLATE_MAPEL.map(m=>`<option value="${m}">${m}</option>`).join("")}
+        </select>
+      </span>
+      <label class="chip">
+        <i class="fa-solid fa-file-arrow-up"></i> Import Excel/CSV
+        <input type="file" accept=".xlsx,.xls,.csv" data-import="${sem}">
+      </label>
+    </div>
+    <div class="paste-hint"><i class="fa-solid fa-paste"></i> Tips: salin dari Excel/Sheets lalu tempel (Ctrl+V) langsung di tabel.</div>
+
+    <div class="table-wrap">
+      <table class="nilai-table">
+        <thead>
+          <tr>
+            <th class="col-drag"></th>
+            <th class="col-no">No</th>
+            <th>Nama Mata Pelajaran</th>
+            <th style="width:90px;">Nilai</th>
+            <th class="col-aksi">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-${sem}"></tbody>
+      </table>
+    </div>
+
+    <div class="mini-stats" id="miniStats-${sem}"></div>
+
+    <div class="progress-track"><div class="progress-fill" id="progress-${sem}"></div></div>
+
+    <div class="hasil-line" id="hasil-${sem}"></div>
+
+    <div class="sem-footer">
+      <button class="btn btn-blue btn-sm" style="flex:1;" data-calc="${sem}"><i class="fa-solid fa-calculator"></i> Hitung Semester</button>
     </div>
   `;
-  tambahMapel(i);
-  tambahMapel(i);
+  return wrap;
 }
 
-function tambahMapel(sem) {
-  const mapelDiv = document.querySelector(`#semester${sem} .mapel`);
-  const input = document.createElement("input");
-  input.type = "number";
-  input.placeholder = "Nilai Mapel";
-  mapelDiv.appendChild(input);
+/* =====================================================================
+   RENDER: TABLE ROWS (re-render only rows for a semester)
+   ===================================================================== */
+function renderSemesterTable(sem){
+  const tbody = document.getElementById("tbody-"+sem);
+  const data = semesterData[sem];
+  tbody.innerHTML = "";
+
+  if(data.rows.length===0){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="5"><div class="empty-state"><i class="fa-solid fa-inbox"></i><p>Belum ada data nilai</p></div></td>`;
+    tbody.appendChild(tr);
+  } else {
+    data.rows.forEach((row, idx)=>{
+      const tr = document.createElement("tr");
+      tr.draggable = true;
+      tr.dataset.rowid = row.id;
+      tr.dataset.sem = sem;
+      tr.innerHTML = `
+        <td class="col-drag"><i class="fa-solid fa-grip-vertical"></i></td>
+        <td class="col-no">${idx+1}</td>
+        <td><input class="cell-input nama-input" type="text" placeholder="Nama mapel" value="${escapeHtml(row.nama)}" data-sem="${sem}" data-row="${row.id}" data-col="nama"></td>
+        <td><input class="cell-input nilai-input" type="number" min="0" max="100" placeholder="0-100" value="${row.nilai}" data-sem="${sem}" data-row="${row.id}" data-col="nilai"></td>
+        <td class="col-aksi"><button class="row-del-btn" title="Hapus baris" data-del="${sem}" data-row="${row.id}"><i class="fa-solid fa-xmark"></i></button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+  updateMiniStats(sem);
 }
 
-function hitungSemester(sem) {
-  const inputs = document.querySelectorAll(`#semester${sem} .mapel input`);
-  let total = 0;
-  let count = 0;
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
 
-  inputs.forEach(input => {
-    if (input.value !== "") {
-      total += Number(input.value);
-      count++;
+/* mini quick-summary above/below table (real time) */
+function updateMiniStats(sem){
+  const data = semesterData[sem];
+  const nilaiValid = data.rows.map(r=>Number(r.nilai)).filter((v,i)=> data.rows[i].nilai!=="" && !isNaN(v) && v>=0 && v<=100);
+  const jumlah = data.rows.filter(r=>r.nama.trim()!=="" || r.nilai!=="").length;
+  const rata = nilaiValid.length ? nilaiValid.reduce((a,b)=>a+b,0)/nilaiValid.length : null;
+  const tertinggi = nilaiValid.length ? Math.max(...nilaiValid) : null;
+  const terendah = nilaiValid.length ? Math.min(...nilaiValid) : null;
+  const predikat = getPredikat(rata);
+
+  document.getElementById("miniStats-"+sem).innerHTML = `
+    <div class="mini-stat"><b>${jumlah}</b><span>Mapel</span></div>
+    <div class="mini-stat"><b>${rata!==null?fmt(rata):"–"}</b><span>Rata-rata</span></div>
+    <div class="mini-stat"><b>${tertinggi!==null?tertinggi:"–"}</b><span>Tertinggi</span></div>
+    <div class="mini-stat"><b>${terendah!==null?terendah:"–"}</b><span>Terendah</span></div>
+    <div class="mini-stat"><b>${predikat.label}</b><span>Predikat</span></div>
+  `;
+}
+
+/* =====================================================================
+   VALIDATION
+   ===================================================================== */
+function validateNilaiInput(input){
+  const v = input.value;
+  if(v==="") { input.classList.remove("invalid"); return true; }
+  const n = Number(v);
+  if(isNaN(n) || n<0 || n>100){
+    input.classList.add("invalid");
+    return false;
+  }
+  input.classList.remove("invalid");
+  return true;
+}
+
+/* =====================================================================
+   HITUNG SEMESTER / TOTAL
+   ===================================================================== */
+function hitungSemester(sem, opts){
+  opts = opts || {};
+  const data = semesterData[sem];
+  let valid = [];
+  let hasInvalid = false;
+
+  data.rows.forEach(r=>{
+    if(r.nilai===""||r.nilai===null) return;
+    const n = Number(r.nilai);
+    if(isNaN(n) || n<0 || n>100){ hasInvalid = true; return; }
+    valid.push(n);
+  });
+
+  if(valid.length===0){
+    if(!opts.silent) toast("warning","Lengkapi minimal 1 nilai mapel yang valid di Semester "+sem+"!");
+    return;
+  }
+  if(hasInvalid && !opts.silent){
+    toast("warning","Ada nilai di luar rentang 0-100 pada Semester "+sem+", nilai tersebut diabaikan.");
+  }
+
+  showLoading(sem, true);
+  setTimeout(()=>{
+    const rata = valid.reduce((a,b)=>a+b,0)/valid.length;
+    data.rata = rata;
+
+    const predikat = getPredikat(rata);
+    const status = getStatus(rata);
+
+    document.getElementById("hasil-"+sem).innerHTML =
+      `<i class="fa-solid fa-circle-check" style="color:var(--green)"></i> Rata-rata Semester ${sem}: ${fmt(rata)}
+       <span class="badge ${predikat.cls}">${predikat.label}</span>`;
+
+    document.getElementById("statusPill-"+sem).innerHTML =
+      `<span class="dot ${status.dot}"></span>${status.label}`;
+
+    document.getElementById("progress-"+sem).style.width = Math.min(rata,100)+"%";
+
+    updateMiniStats(sem);
+    updateOverviewStats();
+    updateStatistik();
+    updateChart();
+    showLoading(sem, false);
+    autoSave();
+
+    if(!opts.silent) toast("success","Berhasil menghitung rata-rata Semester "+sem+"!");
+  }, 350);
+}
+
+function maybeAutoHitung(sem){
+  if(semesterData[sem].autoHitung){
+    hitungSemester(sem, {silent:true});
+  }
+}
+
+function hitungTotal(){
+  const valid = Object.values(semesterData).map(d=>d.rata).filter(v=>v!==null && v!==undefined);
+  if(valid.length===0){
+    toast("warning","Hitung rata-rata semester dulu sebelum menghitung keseluruhan!");
+    return;
+  }
+  const rata = valid.reduce((a,b)=>a+b,0)/valid.length;
+  document.getElementById("totalValue").textContent = fmt(rata);
+  const predikat = getPredikat(rata);
+  const status = getStatus(rata);
+  document.getElementById("totalBadgeWrap").innerHTML =
+    `<span class="badge ${predikat.cls}">Predikat ${predikat.label}</span>
+     <span class="status-pill" style="margin-left:10px;"><span class="dot ${status.dot}"></span>${status.label}</span>`;
+
+  toast("success","Rata-rata keseluruhan berhasil dihitung: "+fmt(rata));
+
+  // save to history
+  const now = new Date();
+  historyData.unshift({
+    tanggal: now.toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"}),
+    jam: now.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}),
+    rata: fmt(rata),
+    predikat: predikat.label,
+    status: status.label
+  });
+  if(historyData.length>20) historyData = historyData.slice(0,20);
+  renderHistory();
+  autoSave();
+}
+
+/* =====================================================================
+   OVERVIEW & STATISTIK CARDS
+   ===================================================================== */
+function updateOverviewStats(){
+  const semDihitung = Object.values(semesterData).filter(d=>d.rata!==null).length;
+  const totalMapel = Object.values(semesterData).reduce((sum,d)=> sum + d.rows.filter(r=>r.nama.trim()!=="" || r.nilai!=="").length, 0);
+  const valid = Object.values(semesterData).map(d=>d.rata).filter(v=>v!==null);
+  const rataKeseluruhan = valid.length ? valid.reduce((a,b)=>a+b,0)/valid.length : null;
+
+  document.getElementById("overviewStats").innerHTML = `
+    ${statCard("fa-book","Semester Dihitung", semDihitung+" / "+TOTAL_SEMESTER, "var(--indigo)")}
+    ${statCard("fa-layer-group","Total Mapel", totalMapel, "var(--violet)")}
+    ${statCard("fa-star","Rata-rata Keseluruhan", rataKeseluruhan!==null?fmt(rataKeseluruhan):"–", "var(--cyan)")}
+    ${statCard("fa-medal","Predikat", getPredikat(rataKeseluruhan).label, "var(--green)")}
+  `;
+}
+
+function statCard(icon,label,value,color){
+  return `<div class="stat-card glass">
+    <div class="stat-top">
+      <span class="stat-label">${label}</span>
+      <div class="stat-icon" style="background:${color}"><i class="fa-solid ${icon}"></i></div>
+    </div>
+    <div class="stat-value">${value}</div>
+  </div>`;
+}
+
+function updateStatistik(){
+  let allNilai = [];
+  let mapelCount = 0;
+  Object.values(semesterData).forEach(d=>{
+    d.rows.forEach(r=>{
+      if(r.nilai!=="" ){
+        const n = Number(r.nilai);
+        if(!isNaN(n) && n>=0 && n<=100){ allNilai.push(n); mapelCount++; }
+      }
+    });
+  });
+  const tertinggi = allNilai.length ? Math.max(...allNilai) : null;
+  const terendah = allNilai.length ? Math.min(...allNilai) : null;
+  const semDihitung = Object.values(semesterData).filter(d=>d.rata!==null).length;
+  const valid = Object.values(semesterData).map(d=>d.rata).filter(v=>v!==null);
+  const rataKeseluruhan = valid.length ? valid.reduce((a,b)=>a+b,0)/valid.length : null;
+
+  document.getElementById("statistikStats").innerHTML = `
+    ${statCard("fa-arrow-trend-up","Nilai Tertinggi", tertinggi!==null?tertinggi:"–", "var(--green)")}
+    ${statCard("fa-arrow-trend-down","Nilai Terendah", terendah!==null?terendah:"–", "var(--red)")}
+    ${statCard("fa-list-ol","Jumlah Mapel", mapelCount, "var(--indigo)")}
+    ${statCard("fa-calendar-check","Semester Dihitung", semDihitung, "var(--violet)")}
+    ${statCard("fa-chart-simple","Rata-rata Keseluruhan", rataKeseluruhan!==null?fmt(rataKeseluruhan):"–", "var(--cyan)")}
+  `;
+}
+
+/* =====================================================================
+   HISTORY
+   ===================================================================== */
+function renderHistory(){
+  const list = document.getElementById("historyList");
+  if(historyData.length===0){
+    list.innerHTML = `<div class="empty-state"><i class="fa-solid fa-clock"></i><p>Belum ada riwayat perhitungan</p></div>`;
+    return;
+  }
+  list.innerHTML = historyData.map(h=>{
+    const predikat = {A:"badge-A",B:"badge-B",C:"badge-C",D:"badge-D"}[h.predikat] || "badge-none";
+    return `<div class="history-item">
+      <div class="h-left">
+        <b>Rata-rata: ${h.rata}</b>
+        <span class="h-time"><i class="fa-regular fa-clock"></i> ${h.tanggal}, ${h.jam}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="badge ${predikat}">${h.predikat}</span>
+        <span class="status-pill">${h.status}</span>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+/* =====================================================================
+   CHART
+   ===================================================================== */
+let chart;
+function initChart(){
+  const ctx = document.getElementById("grafikNilai");
+  const gradient = ctx.getContext("2d").createLinearGradient(0,0,0,300);
+  gradient.addColorStop(0,"rgba(99,102,241,0.35)");
+  gradient.addColorStop(1,"rgba(99,102,241,0.0)");
+
+  chart = new Chart(ctx, {
+    type:"line",
+    data:{
+      labels:["Semester 1","Semester 2","Semester 3","Semester 4","Semester 5"],
+      datasets:[{
+        label:"Rata-rata Nilai",
+        data:[null,null,null,null,null],
+        borderColor:"#6366f1",
+        backgroundColor:gradient,
+        borderWidth:3,
+        tension:0.4,
+        fill:true,
+        pointRadius:6,
+        pointBackgroundColor:"#8b5cf6",
+        pointBorderColor:"#fff",
+        pointBorderWidth:2,
+        pointHoverRadius:8,
+      }]
+    },
+    options:{
+      responsive:true,
+      animation:{ duration:900, easing:"easeOutQuart" },
+      plugins:{
+        legend:{ display:false },
+        tooltip:{
+          backgroundColor:"#181633", padding:12, cornerRadius:10, displayColors:false,
+          titleFont:{family:"Poppins",weight:"600"}, bodyFont:{family:"Inter"},
+          callbacks:{ label:(c)=> "Rata-rata: "+(c.raw!==null?c.raw.toFixed(2):"–") }
+        }
+      },
+      scales:{
+        y:{ beginAtZero:true, max:100, grid:{color:"rgba(99,102,241,0.08)"} },
+        x:{ grid:{display:false} }
+      }
+    }
+  });
+}
+function updateChart(){
+  chart.data.datasets[0].data = [1,2,3,4,5].map(i=> semesterData[i].rata!==null && semesterData[i].rata!==undefined ? Number(fmt(semesterData[i].rata)) : null);
+  chart.update();
+}
+
+/* =====================================================================
+   PASTE FROM EXCEL / SHEETS
+   ===================================================================== */
+function handlePaste(e, sem, startRowId){
+  const text = (e.clipboardData || window.clipboardData).getData("text");
+  if(!text || !text.includes("\t") && !text.includes("\n")) return; // let default paste happen for single cell
+  e.preventDefault();
+
+  const lines = text.split(/\r?\n/).filter(l=>l.trim()!=="");
+  if(lines.length===0) return;
+
+  const data = semesterData[sem];
+  let startIdx = data.rows.findIndex(r=>r.id===startRowId);
+  if(startIdx===-1) startIdx = 0;
+
+  lines.forEach((line, i)=>{
+    const parts = line.split("\t");
+    let nama, nilai;
+    if(parts.length>=2){ nama = parts[0].trim(); nilai = parts[1].trim(); }
+    else {
+      // try splitting by multiple spaces
+      const m = line.trim().match(/^(.*\S)\s{2,}(\d+(\.\d+)?)$/);
+      if(m){ nama = m[1].trim(); nilai = m[2].trim(); }
+      else { nama = line.trim(); nilai = ""; }
+    }
+    const rowIdx = startIdx + i;
+    if(rowIdx < data.rows.length){
+      data.rows[rowIdx].nama = nama;
+      data.rows[rowIdx].nilai = nilai;
+    } else {
+      data.rows.push({ id:newRowId(), nama, nilai });
     }
   });
 
-  if (count === 0) {
-    alert("Masukkan minimal 1 nilai mapel!");
-    return;
-  }
-
-  const rata = total / count;
-  rataSemester[sem - 1] = rata;
-
-  document.getElementById(`hasil${sem}`).innerText =
-    `Rata-rata Semester ${sem}: ${rata.toFixed(2)}`;
-
-  updateChart();
+  renderSemesterTable(sem);
+  autoSave();
+  maybeAutoHitung(sem);
+  toast("success","Berhasil menempel "+lines.length+" baris data ke Semester "+sem+"!");
 }
 
-function hitungTotal() {
-  const valid = rataSemester.filter(v => v !== null);
-  if (valid.length === 0) {
-    alert("Hitung rata-rata semester dulu!");
-    return;
-  }
+/* =====================================================================
+   IMPORT FILE (xlsx / csv)
+   ===================================================================== */
+function handleImportFile(file, sem){
+  const ext = file.name.split(".").pop().toLowerCase();
+  const reader = new FileReader();
 
-  const total = valid.reduce((a, b) => a + b, 0);
-  const rata = total / valid.length;
+  reader.onload = function(e){
+    try{
+      let rows = [];
+      if(ext==="csv"){
+        const text = e.target.result;
+        rows = text.split(/\r?\n/).filter(l=>l.trim()!=="").map(line=>{
+          const parts = line.split(",");
+          return [ (parts[0]||"").trim(), (parts[1]||"").trim() ];
+        });
+      } else {
+        const wb = XLSX.read(e.target.result, {type:"array"});
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json(sheet, {header:1});
+        rows = json.filter(r=>r.length && (r[0]!==undefined)).map(r=>[String(r[0]||"").trim(), r[1]!==undefined?String(r[1]).trim():""]);
+      }
+      if(rows.length===0){ toast("error","File tidak berisi data yang valid."); return; }
 
-  document.getElementById("total").innerText =
-    `Rata-rata Keseluruhan: ${rata.toFixed(2)}`;
+      const data = semesterData[sem];
+      data.rows = rows.map(r=>({ id:newRowId(), nama:r[0], nilai:r[1] }));
+      renderSemesterTable(sem);
+      autoSave();
+      maybeAutoHitung(sem);
+      toast("success","Berhasil mengimpor "+rows.length+" mata pelajaran ke Semester "+sem+"!");
+    }catch(err){
+      toast("error","Terjadi kesalahan saat membaca file.");
+    }
+  };
+
+  if(ext==="csv") reader.readAsText(file);
+  else reader.readAsArrayBuffer(file);
 }
 
-/* === GRAFIK === */
-const ctx = document.getElementById("grafikNilai");
-const chart = new Chart(ctx, {
-  type: "line",
-  data: {
-    labels: ["Semester 1", "Semester 2", "Semester 3", "Semester 4", "Semester 5"],
-    datasets: [{
-      label: "Rata-rata Nilai",
-      data: [],
-      borderColor: "#2563eb",
-      backgroundColor: "rgba(37, 99, 235, 0.2)",
-      tension: 0.3,
-      fill: true,
-      pointRadius: 5
-    }]
-  },
-  options: {
-    scales: {
-      y: {
-        beginAtZero: true,
-        max: 100
+/* =====================================================================
+   TEMPLATE / COPY PREVIOUS SEMESTER
+   ===================================================================== */
+function applyTemplate(sem, value){
+  if(!value) return;
+  const data = semesterData[sem];
+  if(value==="__all__"){
+    data.rows = TEMPLATE_MAPEL.map(m=>({ id:newRowId(), nama:m, nilai:"" }));
+    toast("success","Template lengkap mata pelajaran ditambahkan ke Semester "+sem+".");
+  } else {
+    data.rows.push({ id:newRowId(), nama:value, nilai:"" });
+    toast("success","'"+value+"' ditambahkan ke Semester "+sem+".");
+  }
+  renderSemesterTable(sem);
+  autoSave();
+}
+
+function copyPreviousSemester(sem){
+  if(sem<=1){ toast("warning","Tidak ada semester sebelumnya untuk disalin."); return; }
+  const prev = semesterData[sem-1];
+  if(prev.rows.length===0 || prev.rows.every(r=>r.nama.trim()==="")){
+    toast("warning","Semester "+(sem-1)+" belum memiliki mata pelajaran untuk disalin.");
+    return;
+  }
+  semesterData[sem].rows = prev.rows.filter(r=>r.nama.trim()!=="").map(r=>({ id:newRowId(), nama:r.nama, nilai:"" }));
+  renderSemesterTable(sem);
+  autoSave();
+  toast("success","Daftar mata pelajaran Semester "+(sem-1)+" disalin ke Semester "+sem+" (nilai dikosongkan).");
+}
+
+/* =====================================================================
+   KEYBOARD NAVIGATION
+   ===================================================================== */
+function handleKeyNav(e, input){
+  const sem = input.dataset.sem;
+  const rowId = input.dataset.row;
+  const col = input.dataset.col;
+  const tbody = document.getElementById("tbody-"+sem);
+  const rowsEls = Array.from(tbody.querySelectorAll("tr"));
+  const rowIdx = rowsEls.findIndex(tr=>tr.dataset.rowid===rowId);
+
+  function focusCell(targetRowIdx, targetCol){
+    if(targetRowIdx<0 || targetRowIdx>=rowsEls.length) return;
+    const tr = rowsEls[targetRowIdx];
+    const el = tr.querySelector(`[data-col="${targetCol}"]`);
+    if(el){ el.focus(); el.select && el.select(); }
+  }
+
+  if(e.key==="Enter"){
+    e.preventDefault();
+    focusCell(rowIdx+1, col);
+  } else if(e.key==="ArrowDown"){
+    e.preventDefault();
+    focusCell(rowIdx+1, col);
+  } else if(e.key==="ArrowUp"){
+    e.preventDefault();
+    focusCell(rowIdx-1, col);
+  } else if(e.key==="ArrowRight" && input.selectionStart===input.value.length){
+    if(col==="nama"){ e.preventDefault(); focusCell(rowIdx,"nilai"); }
+  } else if(e.key==="ArrowLeft" && input.selectionStart===0){
+    if(col==="nilai"){ e.preventDefault(); focusCell(rowIdx,"nama"); }
+  }
+}
+
+/* =====================================================================
+   DRAG & DROP REORDER
+   ===================================================================== */
+function attachDragEvents(){
+  document.addEventListener("dragstart",(e)=>{
+    const tr = e.target.closest("tr[draggable=true]");
+    if(!tr) return;
+    dragState.sem = tr.dataset.sem;
+    dragState.rowId = tr.dataset.rowid;
+    e.dataTransfer.effectAllowed = "move";
+  });
+  document.addEventListener("dragover",(e)=>{
+    const tr = e.target.closest("tr[draggable=true]");
+    if(!tr || tr.dataset.sem !== dragState.sem) return;
+    e.preventDefault();
+    tr.classList.add("drag-over");
+  });
+  document.addEventListener("dragleave",(e)=>{
+    const tr = e.target.closest("tr[draggable=true]");
+    if(tr) tr.classList.remove("drag-over");
+  });
+  document.addEventListener("drop",(e)=>{
+    const tr = e.target.closest("tr[draggable=true]");
+    if(!tr || tr.dataset.sem !== dragState.sem) return;
+    e.preventDefault();
+    tr.classList.remove("drag-over");
+    const sem = dragState.sem;
+    const data = semesterData[sem];
+    const fromIdx = data.rows.findIndex(r=>r.id===dragState.rowId);
+    const toIdx = data.rows.findIndex(r=>r.id===tr.dataset.rowid);
+    if(fromIdx===-1 || toIdx===-1 || fromIdx===toIdx) return;
+    const [moved] = data.rows.splice(fromIdx,1);
+    data.rows.splice(toIdx,0,moved);
+    renderSemesterTable(sem);
+    autoSave();
+  });
+}
+
+/* =====================================================================
+   EVENT DELEGATION FOR SEMESTER CARDS
+   ===================================================================== */
+function attachSemesterEvents(){
+  document.getElementById("semesterContainer").addEventListener("input",(e)=>{
+    const t = e.target;
+    if(!t.classList.contains("cell-input")) return;
+    const sem = t.dataset.sem, rowId = t.dataset.row, col = t.dataset.col;
+    const row = semesterData[sem].rows.find(r=>r.id===rowId);
+    if(!row) return;
+
+    if(col==="nilai"){
+      validateNilaiInput(t);
+    }
+    row[col] = t.value;
+    updateMiniStats(sem);
+    maybeAutoAddRow(sem, rowId);
+    autoSave();
+    maybeAutoHitung(sem);
+  });
+
+  document.getElementById("semesterContainer").addEventListener("keydown",(e)=>{
+    if(!e.target.classList.contains("cell-input")) return;
+    handleKeyNav(e, e.target);
+  });
+
+  document.getElementById("semesterContainer").addEventListener("paste",(e)=>{
+    if(!e.target.classList.contains("cell-input")) return;
+    handlePaste(e, e.target.dataset.sem, e.target.dataset.row);
+  });
+
+  document.getElementById("semesterContainer").addEventListener("click",(e)=>{
+    const delBtn = e.target.closest("[data-del]");
+    if(delBtn){ deleteRow(delBtn.dataset.del, delBtn.dataset.row); return; }
+
+    const addChip = e.target.closest("[data-add]");
+    if(addChip){ addRows(addChip.dataset.add, Number(addChip.dataset.n)); toast("success","Berhasil menambahkan "+addChip.dataset.n+" baris mata pelajaran."); return; }
+
+    const copyChip = e.target.closest("[data-copyprev]");
+    if(copyChip){ copyPreviousSemester(Number(copyChip.dataset.copyprev)); return; }
+
+    const calcBtn = e.target.closest("[data-calc]");
+    if(calcBtn){ hitungSemester(calcBtn.dataset.calc); return; }
+  });
+
+  document.getElementById("semesterContainer").addEventListener("change",(e)=>{
+    const t = e.target;
+    if(t.matches("[data-template]")){
+      applyTemplate(Number(t.dataset.template), t.value);
+      t.value = "";
+    }
+    if(t.matches("[data-import]")){
+      const file = t.files[0];
+      if(file) handleImportFile(file, Number(t.dataset.import));
+      t.value = "";
+    }
+    if(t.id && t.id.startsWith("autoChk-")){
+      const sem = t.id.split("-")[1];
+      semesterData[sem].autoHitung = t.checked;
+      autoSave();
+      toast("info","Auto hitung Semester "+sem+" "+(t.checked?"diaktifkan":"dimatikan")+".");
+    }
+  });
+}
+
+/* =====================================================================
+   EXPORTS
+   ===================================================================== */
+function exportCSVAll(){
+  let csv = "Semester,No,Mata Pelajaran,Nilai\n";
+  for(let s=1;s<=TOTAL_SEMESTER;s++){
+    semesterData[s].rows.forEach((r,i)=>{
+      if(r.nama.trim()==="" && r.nilai==="") return;
+      csv += `${s},${i+1},"${(r.nama||"").replace(/"/g,'""')}",${r.nilai}\n`;
+    });
+  }
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "nilai_siswa.csv"; a.click();
+  URL.revokeObjectURL(url);
+  toast("success","Data berhasil diekspor sebagai CSV!");
+}
+
+function exportPNGChart(){
+  const url = chart.toBase64Image("image/png",1);
+  const a = document.createElement("a");
+  a.href = url; a.download = "grafik_nilai.png"; a.click();
+  toast("success","Grafik berhasil diekspor sebagai PNG!");
+}
+
+async function exportPDFReport(){
+  toast("info","Menyiapkan file PDF, mohon tunggu...");
+  try{
+    const { jsPDF } = window.jspdf;
+    const canvas = await html2canvas(document.querySelector(".app"), {scale:1.4, backgroundColor:"#f5f6fb"});
+    const imgData = canvas.toDataURL("image/png");
+    const pdf = new jsPDF("p","mm","a4");
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const imgWidth = pageWidth;
+    const imgHeight = canvas.height * imgWidth / canvas.width;
+    let heightLeft = imgHeight;
+    let position = 0;
+
+    pdf.addImage(imgData,"PNG",0,position,imgWidth,imgHeight);
+    heightLeft -= pageHeight;
+    while(heightLeft > 0){
+      position = heightLeft - imgHeight;
+      pdf.addPage();
+      pdf.addImage(imgData,"PNG",0,position,imgWidth,imgHeight);
+      heightLeft -= pageHeight;
+    }
+    pdf.save("laporan_nilai.pdf");
+    toast("success","Laporan PDF berhasil dibuat!");
+  }catch(err){
+    toast("error","Gagal membuat PDF. Coba lagi.");
+  }
+}
+
+/* =====================================================================
+   AUTOSAVE / LOCAL STORAGE
+   ===================================================================== */
+const STORAGE_KEY = "dashboardNilai_v2";
+
+function autoSave(){
+  const payload = {
+    semesterData: Object.fromEntries(Object.entries(semesterData).map(([k,v])=>[k,{rows:v.rows, rata:v.rata, autoHitung:v.autoHitung}])),
+    historyData,
+    darkMode: document.documentElement.classList.contains("dark"),
+    rowIdCounter
+  };
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); }catch(e){}
+}
+
+function loadFromStorage(showToastMsg){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw){ if(showToastMsg) toast("warning","Belum ada data tersimpan."); return false; }
+    const payload = JSON.parse(raw);
+
+    for(let i=1;i<=TOTAL_SEMESTER;i++){
+      if(payload.semesterData && payload.semesterData[i]){
+        semesterData[i] = payload.semesterData[i];
       }
     }
+    historyData = payload.historyData || [];
+    rowIdCounter = payload.rowIdCounter || rowIdCounter;
+
+    if(payload.darkMode) document.documentElement.classList.add("dark");
+    else document.documentElement.classList.remove("dark");
+
+    for(let i=1;i<=TOTAL_SEMESTER;i++){
+      ensureAtLeastOneRow(i);
+      renderSemesterTable(i);
+      document.getElementById("autoChk-"+i).checked = !!semesterData[i].autoHitung;
+      if(semesterData[i].rata!==null && semesterData[i].rata!==undefined){
+        const predikat = getPredikat(semesterData[i].rata);
+        const status = getStatus(semesterData[i].rata);
+        document.getElementById("hasil-"+i).innerHTML =
+          `<i class="fa-solid fa-circle-check" style="color:var(--green)"></i> Rata-rata Semester ${i}: ${fmt(semesterData[i].rata)}
+           <span class="badge ${predikat.cls}">${predikat.label}</span>`;
+        document.getElementById("statusPill-"+i).innerHTML = `<span class="dot ${status.dot}"></span>${status.label}`;
+        document.getElementById("progress-"+i).style.width = Math.min(semesterData[i].rata,100)+"%";
+      }
+    }
+    renderHistory();
+    updateOverviewStats();
+    updateStatistik();
+    updateChart();
+    if(showToastMsg) toast("success","Data terakhir berhasil dimuat!");
+    return true;
+  }catch(e){
+    if(showToastMsg) toast("error","Gagal memuat data tersimpan.");
+    return false;
   }
-});
-
-function updateChart() {
-  chart.data.datasets[0].data = rataSemester.map(v => v ?? null);
-  chart.update();
 }
-</script>
 
+/* =====================================================================
+   DARK MODE
+   ===================================================================== */
+function initDarkMode(){
+  const saved = localStorage.getItem("darkMode_v2");
+  if(saved==="1") document.documentElement.classList.add("dark");
+  updateDarkIcon();
+}
+function toggleDarkMode(){
+  document.documentElement.classList.toggle("dark");
+  const isDark = document.documentElement.classList.contains("dark");
+  localStorage.setItem("darkMode_v2", isDark?"1":"0");
+  updateDarkIcon();
+  autoSave();
+}
+function updateDarkIcon(){
+  const btn = document.getElementById("darkToggle");
+  const isDark = document.documentElement.classList.contains("dark");
+  btn.innerHTML = isDark ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+}
+
+/* =====================================================================
+   RESET
+   ===================================================================== */
+async function resetSemester(sem){
+  const ok = await askConfirm("Reset Semester "+sem, "Semua data mata pelajaran dan hasil di Semester "+sem+" akan dihapus. Lanjutkan?");
+  if(!ok) return;
+  semesterData[sem] = { rows:[], rata:null, autoHitung:false };
+  ensureAtLeastOneRow(sem);
+  renderSemesterTable(sem);
+  document.getElementById("hasil-"+sem).innerHTML = "";
+  document.getElementById("statusPill-"+sem).innerHTML = `<span class="dot dot-gray"></span>Belum dihitung`;
+  document.getElementById("progress-"+sem).style.width = "0%";
+  document.getElementById("autoChk-"+sem).checked = false;
+  updateOverviewStats(); updateStatistik(); updateChart(); autoSave();
+  toast("success","Semester "+sem+" berhasil direset.");
+}
+
+async function resetAll(){
+  const ok = await askConfirm("Reset Semua Data", "Seluruh data nilai, riwayat, dan pengaturan akan dihapus permanen. Lanjutkan?");
+  if(!ok) return;
+  for(let i=1;i<=TOTAL_SEMESTER;i++){
+    semesterData[i] = { rows:[], rata:null, autoHitung:false };
+    ensureAtLeastOneRow(i);
+    renderSemesterTable(i);
+    document.getElementById("hasil-"+i).innerHTML = "";
+    document.getElementById("statusPill-"+i).innerHTML = `<span class="dot dot-gray"></span>Belum dihitung`;
+    document.getElementById("progress-"+i).style.width = "0%";
+    document.getElementById("autoChk-"+i).checked = false;
+  }
+  historyData = [];
+  document.getElementById("totalValue").textContent = "–";
+  document.getElementById("totalBadgeWrap").innerHTML = "";
+  renderHistory(); updateOverviewStats(); updateStatistik(); updateChart(); autoSave();
+  toast("success","Semua data berhasil direset.");
+}
+
+/* =====================================================================
+   INIT
+   ===================================================================== */
+function init(){
+  initDarkMode();
+
+  const container = document.getElementById("semesterContainer");
+  for(let i=1;i<=TOTAL_SEMESTER;i++){
+    container.appendChild(buildSemesterCardShell(i));
+  }
+  attachSemesterEvents();
+  attachDragEvents();
+  initChart();
+
+  const loaded = loadFromStorage(false);
+  if(!loaded){
+    for(let i=1;i<=TOTAL_SEMESTER;i++){
+      addRows(i,2);
+    }
+  }
+
+  for(let i=1;i<=TOTAL_SEMESTER;i++) ensureAtLeastOneRow(i);
+
+  updateOverviewStats();
+  updateStatistik();
+  renderHistory();
+
+  document.getElementById("darkToggle").addEventListener("click", toggleDarkMode);
+  document.getElementById("saveBtn").addEventListener("click", ()=>{ autoSave(); toast("success","Data berhasil disimpan!"); });
+  document.getElementById("loadBtn").addEventListener("click", ()=> loadFromStorage(true));
+  document.getElementById("resetAllTopBtn").addEventListener("click", resetAll);
+  document.getElementById("resetAllBtn").addEventListener("click", resetAll);
+  document.getElementById("hitungTotalBtn").addEventListener("click", hitungTotal);
+  document.getElementById("exportCsvBtn").addEventListener("click", exportCSVAll);
+  document.getElementById("exportPngBtn").addEventListener("click", exportPNGChart);
+  document.getElementById("exportPdfBtn").addEventListener("click", exportPDFReport);
+
+  // periodic autosave safety net
+  window.addEventListener("beforeunload", autoSave);
+}
+
+document.addEventListener("DOMContentLoaded", init);
+</script>
 </body>
 </html>
